@@ -583,7 +583,7 @@
       }
     };
 
-    // 周辺の神社・お寺検索（Overpass API：点・敷地・複合施設すべて対応）
+    // 周辺の神社・お寺検索（Overpass API：点・敷地・複合施設＋building/historicタグ対応）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -597,8 +597,19 @@
       const b = map.getBounds();
       const bbox = `(${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()})`;
       const query = includeTemple
-        ? `[out:json][timeout:25];(nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};nwr["amenity"="place_of_worship"]["religion"="buddhist"]${bbox};);out center;`
-        : `[out:json][timeout:25];nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};out center;`;
+        ? `[out:json][timeout:25];(
+            nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};
+            nwr["amenity"="place_of_worship"]["religion"="buddhist"]${bbox};
+            nwr["building"="shrine"]${bbox};
+            nwr["building"="temple"]${bbox};
+            nwr["historic"="shrine"]${bbox};
+            nwr["historic"="temple"]${bbox};
+          );out center;`
+        : `[out:json][timeout:25];(
+            nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};
+            nwr["building"="shrine"]${bbox};
+            nwr["historic"="shrine"]${bbox};
+          );out center;`;
 
       try {
         const res = await fetch("https://overpass-api.de/api/interpreter", {
@@ -614,7 +625,10 @@
           const lon = el.lon ?? el.center?.lon;
           if (!lat || !lon) return;
 
-          const isTemple = el.tags?.religion === "buddhist";
+          const isTemple =
+            el.tags?.religion === "buddhist" ||
+            el.tags?.building === "temple" ||
+            el.tags?.historic === "temple";
           const name = el.tags?.name || (isTemple ? "名称不明のお寺" : "名称不明の神社");
           const icon = L.divIcon({
             className: "",
