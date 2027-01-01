@@ -600,11 +600,14 @@
         ? `[out:json][timeout:25];(
             nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
             nwr["amenity"="place_of_worship"]["religion"="buddhist"]["name"]${bbox};
+            nwr["building"="shrine"]["name"]${bbox};
+            nwr["building"="temple"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
             nwr["historic"="temple"]["name"]${bbox};
           );out center;`
         : `[out:json][timeout:25];(
             nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
+            nwr["building"="shrine"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
           );out center;`;
 
@@ -635,6 +638,7 @@
 
           const isTemple =
             el.tags?.religion === "buddhist" ||
+            el.tags?.building === "temple" ||
             el.tags?.historic === "temple";
           const icon = L.divIcon({
             className: "",
