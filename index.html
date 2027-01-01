@@ -35,12 +35,16 @@
       box-shadow: 0 3px 8px rgba(0,0,0,0.3);
       border: 2px solid #fff;
       font-size: 16px;
+      font-weight: bold;
       transition: transform 0.15s ease;
     }
     .custom-pin:active { transform: scale(1.15); }
     .pin-collected { background-color: #b91c1c; color: #fff; }
     .pin-want { background-color: #1d4ed8; color: #fff; }
+    .pin-temple-collected { background-color: #6b21a8; color: #fff; }
+    .pin-temple-want { background-color: #4f46e5; color: #fff; }
     .pin-osm { background-color: #fef3c7; color: #b45309; border: 2px solid #d97706; font-size: 14px; }
+    .pin-osm-temple { background-color: #f3e8ff; color: #6b21a8; border: 2px solid #9333ea; font-size: 15px; font-weight: bold; }
     .sheet-shadow { box-shadow: 0 -4px 20px rgba(0,0,0,0.12); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -56,7 +60,7 @@
       </div>
       <h1 class="font-serif-jp text-2xl font-bold text-[#2c2825] mb-2">御朱印めぐり帳</h1>
       <p class="text-sm text-[#78716c] mb-8 leading-relaxed">
-        参拝した神社や御朱印の写真を<br />自分専用の地図に記録しましょう。
+        参拝した神社・お寺や御朱印の写真を<br />自分専用の地図に記録しましょう。
       </p>
       <button id="btn-google-login" class="w-full flex items-center justify-center gap-3 bg-white border border-[#d6d3d1] hover:bg-[#fafaf9] active:scale-[0.98] transition text-[#2c2825] font-medium py-3.5 px-4 rounded-xl shadow-sm">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5" />
@@ -85,11 +89,17 @@
     <!-- マップ画面 -->
     <div id="view-map" class="w-full h-full relative">
       <div id="map"></div>
-      <!-- 右上フローティングボタン：周辺神社検索 -->
-      <button id="btn-search-nearby" class="absolute top-3 right-3 z-[400] bg-white/95 backdrop-blur text-[#92400e] border border-[#f59e0b] shadow-md px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
-        <span>⛩️</span>
-        <span id="btn-search-label">周辺の神社を探す</span>
-      </button>
+      <!-- 右上フローティングコントロール：周辺検索＋寺も含める -->
+      <div class="absolute top-3 right-3 z-[400] flex flex-col items-end gap-1.5">
+        <button id="btn-search-nearby" class="bg-white/95 backdrop-blur text-[#92400e] border border-[#f59e0b] shadow-md px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+          <span id="btn-search-icon">⛩️</span>
+          <span id="btn-search-label">周辺の神社を探す</span>
+        </button>
+        <label class="bg-white/95 backdrop-blur border border-[#d6d3d1] shadow-sm px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-bold text-[#44403c] cursor-pointer active:scale-95 transition">
+          <input id="chk-include-temple" type="checkbox" class="w-3.5 h-3.5 accent-[#6b21a8] rounded" />
+          <span>卍 寺も含める</span>
+        </label>
+      </div>
       <!-- 右下フローティングボタン：新規登録 -->
       <button id="btn-add-fab" class="absolute bottom-5 right-4 z-[400] w-14 h-14 bg-[#b91c1c] text-white rounded-full shadow-lg flex items-center justify-center active:scale-90 transition">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -108,20 +118,20 @@
           <div class="bg-[#fef2f2] border border-[#fecaca] rounded-xl p-3 flex items-center justify-between">
             <div>
               <div class="text-[11px] font-bold text-[#991b1b]">御朱印済み</div>
-              <div class="text-2xl font-bold text-[#b91c1c]"><span id="stat-collected">0</span><span class="text-xs font-normal ml-0.5">社</span></div>
+              <div class="text-2xl font-bold text-[#b91c1c]"><span id="stat-collected">0</span><span class="text-xs font-normal ml-0.5">ヶ所</span></div>
             </div>
             <span class="text-2xl">📕</span>
           </div>
           <div class="bg-[#eff6ff] border border-[#bfdbfe] rounded-xl p-3 flex items-center justify-between">
             <div>
               <div class="text-[11px] font-bold text-[#1e40af]">行きたい</div>
-              <div class="text-2xl font-bold text-[#1d4ed8]"><span id="stat-want">0</span><span class="text-xs font-normal ml-0.5">社</span></div>
+              <div class="text-2xl font-bold text-[#1d4ed8]"><span id="stat-want">0</span><span class="text-xs font-normal ml-0.5">ヶ所</span></div>
             </div>
             <span class="text-2xl">📍</span>
           </div>
         </div>
         <div class="flex gap-2">
-          <input id="search-input" type="text" placeholder="神社名やメモで検索..." class="flex-1 bg-[#f7f5f0] border border-[#d6d3d1] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
+          <input id="search-input" type="text" placeholder="神社・お寺名やメモで検索..." class="flex-1 bg-[#f7f5f0] border border-[#d6d3d1] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
           <select id="filter-status" class="bg-[#f7f5f0] border border-[#d6d3d1] rounded-xl px-2.5 py-2 text-xs font-medium focus:outline-none">
             <option value="all">すべて</option>
             <option value="collected">御朱印済み</option>
@@ -156,16 +166,25 @@
   <div id="form-modal" class="fixed inset-0 z-[600] bg-black/50 hidden items-end sm:items-center justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92dvh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-[#e5dfd5] flex items-center justify-between shrink-0">
-        <h2 id="form-title" class="font-serif-jp font-bold text-lg">神社を登録</h2>
+        <h2 id="form-title" class="font-serif-jp font-bold text-lg">神社・お寺を登録</h2>
         <button id="btn-close-form" class="p-1 text-[#78716c] hover:text-black">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
       <form id="shrine-form" class="p-5 overflow-y-auto space-y-4 flex-1">
         <input type="hidden" id="field-id" />
-        <div>
-          <label class="block text-xs font-bold text-[#57534e] mb-1">神社名 *</label>
-          <input id="field-name" type="text" required placeholder="例：嚴島神社" class="w-full border border-[#d6d3d1] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-[#57534e] mb-1">名前 *</label>
+            <input id="field-name" type="text" required placeholder="例：嚴島神社 / 大聖院" class="w-full border border-[#d6d3d1] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#57534e] mb-1">種別</label>
+            <select id="field-type" class="w-full border border-[#d6d3d1] rounded-xl px-2 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b91c1c]">
+              <option value="shrine">⛩️ 神社</option>
+              <option value="temple">卍 寺</option>
+            </select>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -182,8 +201,8 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-[#57534e] mb-1">初穂料（円）</label>
-            <input id="field-fee" type="number" placeholder="例：500" class="w-full border border-[#d6d3d1] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
+            <label class="block text-xs font-bold text-[#57534e] mb-1">初穂料・志納料（円）</label>
+            <input id="field-fee" type="number" placeholder="例：500" class="w-full border border-[#d6d3d1] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#b91c1c]" />
           </div>
           <div>
             <label class="block text-xs font-bold text-[#57534e] mb-1">座標 (緯度, 経度)</label>
@@ -206,7 +225,7 @@
             <button type="button" id="clear-goshuin" class="text-[11px] text-red-600 mt-1 hidden">削除する</button>
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#1e40af] mb-1">⛩️ 神社の写真</label>
+            <label class="block text-xs font-bold text-[#1e40af] mb-1">📸 現地・建物の写真</label>
             <label class="relative flex flex-col items-center justify-center h-28 border-2 border-dashed border-[#bfdbfe] bg-[#eff6ff] rounded-xl cursor-pointer overflow-hidden hover:bg-[#dbeafe] transition">
               <img id="preview-shrine" class="w-full h-full object-cover hidden" />
               <div id="placeholder-shrine" class="text-center p-2">
@@ -298,6 +317,20 @@
       el._timer = setTimeout(() => el.classList.add("opacity-0"), duration);
     }
 
+    // チェックボックス切り替え時に検索ボタンの表示を更新
+    const chkIncludeTemple = document.getElementById("chk-include-temple");
+    chkIncludeTemple.addEventListener("change", () => {
+      const btnLabel = document.getElementById("btn-search-label");
+      const btnIcon = document.getElementById("btn-search-icon");
+      if (chkIncludeTemple.checked) {
+        btnIcon.textContent = "⛩️卍";
+        btnLabel.textContent = "周辺の神社・寺を探す";
+      } else {
+        btnIcon.textContent = "⛩️";
+        btnLabel.textContent = "周辺の神社を探す";
+      }
+    });
+
     // マップ初期化
     function initMap() {
       if (map) return;
@@ -381,16 +414,26 @@
       document.getElementById("stat-want").textContent = wantCount;
     }
 
-    // 登録済みピン描画
+    // 登録済みピン描画（神社・お寺で色とアイコンを区別）
     function renderMarkers() {
       if (!markerLayer) return;
       markerLayer.clearLayers();
       shrines.forEach((s) => {
         if (!s.lat || !s.lng) return;
         const isCollected = s.status === "collected";
+        const isTemple = s.type === "temple";
+        let pinClass = "";
+        let symbol = "";
+        if (isTemple) {
+          pinClass = isCollected ? "pin-temple-collected" : "pin-temple-want";
+          symbol = isCollected ? "📿" : "卍";
+        } else {
+          pinClass = isCollected ? "pin-collected" : "pin-want";
+          symbol = isCollected ? "📕" : "📍";
+        }
         const icon = L.divIcon({
           className: "",
-          html: `<div class="custom-pin ${isCollected ? "pin-collected" : "pin-want"}" style="width:34px;height:34px;">${isCollected ? "📕" : "📍"}</div>`,
+          html: `<div class="custom-pin ${pinClass}" style="width:34px;height:34px;">${symbol}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17]
         });
@@ -414,27 +457,31 @@
         .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-sm text-[#78716c]">該当する神社の記録がありません</div>`;
+        container.innerHTML = `<div class="text-center py-12 text-sm text-[#78716c]">該当する記録がありません</div>`;
         return;
       }
 
       container.innerHTML = filtered.map((s) => {
         const isCollected = s.status === "collected";
+        const isTemple = s.type === "temple";
         const thumb = s.goshuinPhoto || s.shrinePhoto || "";
+        const typeLabel = isTemple ? "卍 寺" : "⛩️ 神社";
+        const fallbackIcon = isTemple ? (isCollected ? "📿" : "卍") : (isCollected ? "📕" : "⛩️");
         return `
           <div class="bg-white rounded-2xl p-3.5 border border-[#e5dfd5] shadow-sm flex gap-3 items-center active:bg-[#fafaf9] cursor-pointer" onclick="window._openDetail('${s.id}')">
-            <div class="w-16 h-16 rounded-xl bg-[#f7f5f0] border border-[#e5dfd5] shrink-0 overflow-hidden flex items-center justify-center text-2xl">
-              ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" />` : (isCollected ? "📕" : "⛩️")}
+            <div class="w-16 h-16 rounded-xl bg-[#f7f5f0] border border-[#e5dfd5] shrink-0 overflow-hidden flex items-center justify-center text-2xl font-bold text-[#6b21a8]">
+              ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" />` : fallbackIcon}
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isTemple ? "bg-[#f3e8ff] text-[#6b21a8]" : "bg-[#fef3c7] text-[#b45309]"}">${typeLabel}</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isCollected ? "bg-[#fef2f2] text-[#b91c1c]" : "bg-[#eff6ff] text-[#1d4ed8]"}">${isCollected ? "御朱印済み" : "行きたい"}</span>
                 ${s.date ? `<span class="text-[11px] text-[#78716c]">${s.date}</span>` : ""}
               </div>
               <div class="font-serif-jp font-bold text-[#2c2825] truncate">${escapeHtml(s.name)}</div>
               <div class="flex items-center gap-2 mt-1 text-[11px] text-[#78716c]">
                 <span>${s.goshuinPhoto ? "📕あり" : "📕なし"}</span>
-                <span>${s.shrinePhoto ? "⛩️あり" : "⛩️なし"}</span>
+                <span>${s.shrinePhoto ? "📸あり" : "📸なし"}</span>
               </div>
             </div>
           </div>
@@ -452,12 +499,16 @@
       const sheet = document.getElementById("detail-sheet");
       const content = document.getElementById("detail-content");
       const isCollected = s.status === "collected";
+      const isTemple = s.type === "temple";
       const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.name + " " + s.lat + "," + s.lng)}`;
 
       content.innerHTML = `
         <div class="flex items-start justify-between gap-3 mb-3">
           <div>
-            <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 ${isCollected ? "bg-[#fef2f2] text-[#b91c1c]" : "bg-[#eff6ff] text-[#1d4ed8]"}">${isCollected ? "📕 御朱印済み" : "📍 行きたい"}</span>
+            <div class="flex items-center gap-1.5 mb-1.5">
+              <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isTemple ? "bg-[#f3e8ff] text-[#6b21a8]" : "bg-[#fef3c7] text-[#b45309]"}">${isTemple ? "卍 お寺" : "⛩️ 神社"}</span>
+              <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isCollected ? "bg-[#fef2f2] text-[#b91c1c]" : "bg-[#eff6ff] text-[#1d4ed8]"}">${isCollected ? "📕 御朱印済み" : "📍 行きたい"}</span>
+            </div>
             <h3 class="font-serif-jp text-xl font-bold text-[#2c2825]">${escapeHtml(s.name)}</h3>
           </div>
           <button onclick="window._closeDetail()" class="p-1.5 bg-[#f7f5f0] rounded-full text-[#78716c]">✕</button>
@@ -465,7 +516,7 @@
 
         <div class="flex flex-wrap gap-3 text-xs text-[#57534e] mb-4">
           ${s.date ? `<span>📅 ${s.date}</span>` : ""}
-          ${s.fee ? `<span>💴 初穂料 ${s.fee}円</span>` : ""}
+          ${s.fee ? `<span>💴 ${isTemple ? "志納料" : "初穂料"} ${s.fee}円</span>` : ""}
         </div>
 
         <!-- 写真2枠比較 -->
@@ -477,7 +528,7 @@
               : `<div class="w-full h-36 rounded-xl bg-[#f7f5f0] border border-[#e5dfd5] flex items-center justify-center text-xs text-[#a8a29e]">未登録</div>`}
           </div>
           <div>
-            <div class="text-[11px] font-bold text-[#1e40af] mb-1">⛩️ 神社の写真</div>
+            <div class="text-[11px] font-bold text-[#1e40af] mb-1">📸 ${isTemple ? "お寺の写真" : "神社の写真"}</div>
             ${s.shrinePhoto
               ? `<img src="${s.shrinePhoto}" onclick="window._viewImage('${s.shrinePhoto}')" class="w-full h-36 object-cover rounded-xl border border-[#bfdbfe] cursor-pointer" />`
               : `<div class="w-full h-36 rounded-xl bg-[#f7f5f0] border border-[#e5dfd5] flex items-center justify-center text-xs text-[#a8a29e]">未登録</div>`}
@@ -522,7 +573,7 @@
     };
 
     window._deleteShrine = async (id) => {
-      if (!currentUser || !confirm("この神社の記録を削除しますか？")) return;
+      if (!currentUser || !confirm("この記録を削除しますか？")) return;
       try {
         await deleteDoc(doc(db, "artifacts", APP_ID, "users", currentUser.uid, "shrines", id));
         closeDetailSheet();
@@ -532,7 +583,7 @@
       }
     };
 
-    // 周辺の神社検索（Overpass API）
+    // 周辺の神社・お寺検索（Overpass API）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -540,10 +591,15 @@
         showToast("もう少し地図を拡大してから押してください");
         return;
       }
+      const includeTemple = chkIncludeTemple.checked;
       const btnLabel = document.getElementById("btn-search-label");
       btnLabel.textContent = "検索中...";
       const b = map.getBounds();
-      const query = `[out:json][timeout:15];node["amenity"="place_of_worship"]["religion"="shinto"](${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()});out;`;
+      const bbox = `(${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()})`;
+      const query = includeTemple
+        ? `[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="shinto"]${bbox};node["amenity"="place_of_worship"]["religion"="buddhist"]${bbox};);out;`
+        : `[out:json][timeout:15];node["amenity"="place_of_worship"]["religion"="shinto"]${bbox};out;`;
+
       try {
         const res = await fetch("https://overpass-api.de/api/interpreter", {
           method: "POST",
@@ -551,45 +607,56 @@
         });
         const data = await res.json();
         osmLayer.clearLayers();
-        let count = 0;
+        let shrineCount = 0;
+        let templeCount = 0;
         (data.elements || []).forEach((el) => {
-          const name = el.tags?.name || "名称不明の神社";
+          const isTemple = el.tags?.religion === "buddhist";
+          const name = el.tags?.name || (isTemple ? "名称不明のお寺" : "名称不明の神社");
           const icon = L.divIcon({
             className: "",
-            html: `<div class="custom-pin pin-osm" style="width:28px;height:28px;">⛩️</div>`,
+            html: `<div class="custom-pin ${isTemple ? "pin-osm-temple" : "pin-osm"}" style="width:28px;height:28px;">${isTemple ? "卍" : "⛩️"}</div>`,
             iconSize: [28, 28],
             iconAnchor: [14, 14]
           });
           const m = L.marker([el.lat, el.lon], { icon }).addTo(osmLayer);
           m.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
-            showOsmQuickSheet(name, el.lat, el.lon);
+            showOsmQuickSheet(name, el.lat, el.lon, isTemple ? "temple" : "shrine");
           });
-          count++;
+          if (isTemple) templeCount++;
+          else shrineCount++;
         });
-        showToast(count > 0 ? `${count}件の神社を見つけました` : "周辺に神社が見つかりませんでした");
+        const total = shrineCount + templeCount;
+        if (total === 0) {
+          showToast(includeTemple ? "周辺に神社・お寺が見つかりませんでした" : "周辺に神社が見つかりませんでした");
+        } else if (includeTemple) {
+          showToast(`神社${shrineCount}件・お寺${templeCount}件を見つけました`);
+        } else {
+          showToast(`${shrineCount}件の神社を見つけました`);
+        }
       } catch (err) {
         showToast("周辺検索に失敗しました。時間をおいて試してください");
       } finally {
-        btnLabel.textContent = "周辺の神社を探す";
+        btnLabel.textContent = includeTemple ? "周辺の神社・寺を探す" : "周辺の神社を探す";
       }
     });
 
-    // 周辺神社のワンタップ登録ボトムシート
-    function showOsmQuickSheet(name, lat, lng) {
+    // 周辺神社・お寺のワンタップ登録ボトムシート
+    function showOsmQuickSheet(name, lat, lng, type = "shrine") {
       const sheet = document.getElementById("detail-sheet");
       const content = document.getElementById("detail-content");
+      const isTemple = type === "temple";
       content.innerHTML = `
         <div class="flex items-start justify-between gap-3 mb-4">
           <div>
-            <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 bg-[#fef3c7] text-[#b45309]">未登録の神社</span>
+            <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1.5 ${isTemple ? "bg-[#f3e8ff] text-[#6b21a8]" : "bg-[#fef3c7] text-[#b45309]"}">${isTemple ? "未登録のお寺（卍）" : "未登録の神社（⛩️）"}</span>
             <h3 class="font-serif-jp text-xl font-bold text-[#2c2825]">${escapeHtml(name)}</h3>
           </div>
           <button onclick="window._closeDetail()" class="p-1.5 bg-[#f7f5f0] rounded-full text-[#78716c]">✕</button>
         </div>
         <div class="space-y-2.5">
-          <button id="btn-quick-want" class="w-full bg-[#1d4ed8] text-white font-bold py-3.5 rounded-xl shadow-md">
-            📍 行きたい神社にワンタップ登録
+          <button id="btn-quick-want" class="w-full ${isTemple ? "bg-[#4f46e5]" : "bg-[#1d4ed8]"} text-white font-bold py-3.5 rounded-xl shadow-md">
+            ${isTemple ? "卍 行きたいお寺にワンタップ登録" : "📍 行きたい神社にワンタップ登録"}
           </button>
           <button id="btn-quick-detail" class="w-full bg-[#f7f5f0] border border-[#d6d3d1] text-[#2c2825] font-bold py-3 rounded-xl">
             詳細を入力して登録（御朱印済みなど）
@@ -602,7 +669,7 @@
         if (!currentUser) return;
         try {
           await addDoc(collection(db, "artifacts", APP_ID, "users", currentUser.uid, "shrines"), {
-            name, lat, lng, status: "want", date: "", fee: "", memo: "",
+            name, type, lat, lng, status: "want", date: "", fee: "", memo: "",
             goshuinPhoto: "", shrinePhoto: "", createdAt: serverTimestamp()
           });
           closeDetailSheet();
@@ -614,15 +681,16 @@
 
       document.getElementById("btn-quick-detail").onclick = () => {
         closeDetailSheet();
-        openForm({ name, lat, lng, status: "collected" });
+        openForm({ name, type, lat, lng, status: "collected" });
       };
     }
 
     // フォーム開閉
     function openForm(data = {}, isEdit = false) {
-      document.getElementById("form-title").textContent = isEdit ? "神社の記録を編集" : "神社を登録";
+      document.getElementById("form-title").textContent = isEdit ? "記録を編集" : "神社・お寺を登録";
       document.getElementById("field-id").value = isEdit ? data.id : "";
       document.getElementById("field-name").value = data.name || "";
+      document.getElementById("field-type").value = data.type || "shrine";
       document.getElementById("field-status").value = data.status || "collected";
       document.getElementById("field-date").value = data.date || new Date().toISOString().split("T")[0];
       document.getElementById("field-fee").value = data.fee || "";
@@ -718,6 +786,7 @@
       const id = document.getElementById("field-id").value;
       const payload = {
         name: document.getElementById("field-name").value.trim(),
+        type: document.getElementById("field-type").value,
         status: document.getElementById("field-status").value,
         date: document.getElementById("field-date").value,
         fee: document.getElementById("field-fee").value,
@@ -740,7 +809,7 @@
         } else {
           payload.createdAt = serverTimestamp();
           await addDoc(colRef, payload);
-          showToast("神社を登録しました");
+          showToast("登録しました");
         }
         closeForm();
       } catch (err) {
