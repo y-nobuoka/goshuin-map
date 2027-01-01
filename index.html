@@ -583,7 +583,7 @@
       }
     };
 
-    // 周辺の神社・お寺検索（Overpass API：大社・名刹の境内全体のみをスッキリ表示）
+// 周辺の神社・お寺検索（Overpass API：本体を漏れなく表示しつつ附属建物だけ除外）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -597,20 +597,23 @@
       const b = map.getBounds();
       const bbox = `(${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()})`;
 
-      // building=shrine / temple は外し、敷地・施設本体（amenity=place_of_worship）を主軸にする
+      // building=shrine / temple を戻して嚴島神社本殿・豊国神社なども確実に取得
       const query = includeTemple
         ? `[out:json][timeout:25];(
             nwr["amenity"="place_of_worship"]["name"]${bbox};
+            nwr["building"="shrine"]["name"]${bbox};
+            nwr["building"="temple"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
             nwr["historic"="temple"]["name"]${bbox};
           );out center;`
         : `[out:json][timeout:25];(
             nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
+            nwr["building"="shrine"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
           );out center;`;
 
-      // 除外したい附属建物・施設名（完全一致・部分一致）
-      const excludeWords = /^(本殿|拝殿|本堂|御本殿|客神社本殿|神楽殿|社殿|幣殿)$|楽房|能舞台|舞台|宝蔵|社務所|授与所|手水舎|回廊|長橋|反橋|門$|鳥居|狛犬|五重塔|多宝塔|鐘楼|経蔵|倉庫|トイレ|駐車場|休憩所|売店|資料館|宝物館|美術館|詰所|文庫|御守所/;
+      // 除外したい附属建物・設備のキーワード（本殿・本堂は残す）
+      const excludeWords = /^(拝殿|神楽殿|幣殿|社殿)$|楽房|能舞台|舞台|宝蔵|社務所|授与所|手水舎|回廊|長橋|反橋|門$|鳥居|狛犬|五重塔|多宝塔|鐘楼|経蔵|倉庫|トイレ|駐車場|休憩所|売店|資料館|宝物館|美術館|詰所|文庫|御守所/;
 
       try {
         const res = await fetch("https://overpass-api.de/api/interpreter", {
@@ -619,9 +622,8 @@
         });
         const data = await res.json();
         osmLayer.clearLayers();
-
-        // 1. まず候補を整形
-        let candidates = [];
+        let shrineCount = 0;
+        let templeCount = 0;
         const seenNames = new Set();
 
         (data.elements || []).forEach((el) => {
@@ -635,51 +637,26 @@
 
           const isTemple =
             el.tags?.religion === "buddhist" ||
+            el.tags?.building === "temple" ||
             el.tags?.historic === "temple" ||
             /寺$|院$|堂$|観音/.test(name);
 
           if (!includeTemple && isTemple) return;
 
           seenNames.add(name);
-          // 広い敷地（relation/way）や「大社・神宮・神社・寺」で終わる名前を優先度高にする
-          const isMajor =
-            el.type === "relation" ||
-            el.type === "way" ||
-            /(大社|神宮|神社|本山|寺)$/.test(name);
 
-          candidates.push({ name, lat, lon, isTemple, isMajor });
-        });
-
-        // 2. 優先度の高い順（relation/way・主要名）に並べ替える
-        candidates.sort((a, b) => (b.isMajor ? 1 : 0) - (a.isMajor ? 1 : 0));
-
-        // 3. 近すぎる細かい社（主要ピンの120m以内）はスキップして1つにまとめる
-        const finalItems = [];
-        candidates.forEach((c) => {
-          const tooClose = finalItems.some((f) => {
-            const dLat = (f.lat - c.lat) * 111000;
-            const dLon = (f.lon - c.lon) * 91000;
-            return Math.hypot(dLat, dLon) < 120;
-          });
-          if (!tooClose) finalItems.push(c);
-        });
-
-        // 4. 地図に描画
-        let shrineCount = 0;
-        let templeCount = 0;
-        finalItems.forEach((item) => {
           const icon = L.divIcon({
             className: "",
-            html: `<div class="custom-pin ${item.isTemple ? "pin-osm-temple" : "pin-osm"}" style="width:28px;height:28px;">${item.isTemple ? "卍" : "⛩️"}</div>`,
+            html: `<div class="custom-pin ${isTemple ? "pin-osm-temple" : "pin-osm"}" style="width:28px;height:28px;">${isTemple ? "卍" : "⛩️"}</div>`,
             iconSize: [28, 28],
             iconAnchor: [14, 14]
           });
-          const m = L.marker([item.lat, item.lon], { icon }).addTo(osmLayer);
+          const m = L.marker([lat, lon], { icon }).addTo(osmLayer);
           m.on("click", (e) => {
             L.DomEvent.stopPropagation(e);
-            showOsmQuickSheet(item.name, item.lat, item.lon, item.isTemple ? "temple" : "shrine");
+            showOsmQuickSheet(name, lat, lon, isTemple ? "temple" : "shrine");
           });
-          if (item.isTemple) templeCount++;
+          if (isTemple) templeCount++;
           else shrineCount++;
         });
 
@@ -697,6 +674,7 @@
         btnLabel.textContent = includeTemple ? "周辺の神社・寺を探す" : "周辺の神社を探す";
       }
     });
+    
     // 周辺神社・お寺のワンタップ登録ボトムシート
     function showOsmQuickSheet(name, lat, lng, type = "shrine") {
       const sheet = document.getElementById("detail-sheet");
