@@ -583,7 +583,7 @@
       }
     };
 
-    // 周辺の神社・お寺検索（Overpass API：点・敷地・複合施設＋building/historicタグ対応）
+    // 周辺の神社・お寺検索（Overpass API：名称あり＆附属建物を除外してスッキリ表示）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -598,18 +598,18 @@
       const bbox = `(${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()})`;
       const query = includeTemple
         ? `[out:json][timeout:25];(
-            nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};
-            nwr["amenity"="place_of_worship"]["religion"="buddhist"]${bbox};
-            nwr["building"="shrine"]${bbox};
-            nwr["building"="temple"]${bbox};
-            nwr["historic"="shrine"]${bbox};
-            nwr["historic"="temple"]${bbox};
+            nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
+            nwr["amenity"="place_of_worship"]["religion"="buddhist"]["name"]${bbox};
+            nwr["historic"="shrine"]["name"]${bbox};
+            nwr["historic"="temple"]["name"]${bbox};
           );out center;`
         : `[out:json][timeout:25];(
-            nwr["amenity"="place_of_worship"]["religion"="shinto"]${bbox};
-            nwr["building"="shrine"]${bbox};
-            nwr["historic"="shrine"]${bbox};
+            nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
+            nwr["historic"="shrine"]["name"]${bbox};
           );out center;`;
+
+      // 除外したい附属建物・設備のキーワード
+      const excludeWords = /楽房|能舞台|舞台|宝蔵|社務所|授与所|手水舎|回廊|長橋|反橋|門$|鳥居|狛犬|五重塔|多宝塔|鐘楼|経蔵|倉庫|トイレ|駐車場|休憩所|売店|資料館|宝物館|美術館/;
 
       try {
         const res = await fetch("https://overpass-api.de/api/interpreter", {
@@ -620,16 +620,22 @@
         osmLayer.clearLayers();
         let shrineCount = 0;
         let templeCount = 0;
+        const seenNames = new Set();
+
         (data.elements || []).forEach((el) => {
           const lat = el.lat ?? el.center?.lat;
           const lon = el.lon ?? el.center?.lon;
-          if (!lat || !lon) return;
+          const name = (el.tags?.name || "").trim();
+
+          // 座標なし・名称なし・附属建物・重複名は除外
+          if (!lat || !lon || !name) return;
+          if (excludeWords.test(name)) return;
+          if (seenNames.has(name)) return;
+          seenNames.add(name);
 
           const isTemple =
             el.tags?.religion === "buddhist" ||
-            el.tags?.building === "temple" ||
             el.tags?.historic === "temple";
-          const name = el.tags?.name || (isTemple ? "名称不明のお寺" : "名称不明の神社");
           const icon = L.divIcon({
             className: "",
             html: `<div class="custom-pin ${isTemple ? "pin-osm-temple" : "pin-osm"}" style="width:28px;height:28px;">${isTemple ? "卍" : "⛩️"}</div>`,
@@ -644,6 +650,7 @@
           if (isTemple) templeCount++;
           else shrineCount++;
         });
+
         const total = shrineCount + templeCount;
         if (total === 0) {
           showToast(includeTemple ? "周辺に神社・お寺が見つかりませんでした" : "周辺に神社が見つかりませんでした");
