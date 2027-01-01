@@ -583,7 +583,7 @@
       }
     };
 
-    // 周辺の神社・お寺検索（Overpass API：名称あり＆附属建物を除外してスッキリ表示）
+// 周辺の神社・お寺検索（Overpass API：有名社寺のタグ漏れ・名称あり＆附属建物除外対応）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -596,10 +596,11 @@
       btnLabel.textContent = "検索中...";
       const b = map.getBounds();
       const bbox = `(${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()})`;
+
+      // religion指定が抜けている有名社寺も拾うため、amenity=place_of_worship を広く取得
       const query = includeTemple
         ? `[out:json][timeout:25];(
-            nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
-            nwr["amenity"="place_of_worship"]["religion"="buddhist"]["name"]${bbox};
+            nwr["amenity"="place_of_worship"]["name"]${bbox};
             nwr["building"="shrine"]["name"]${bbox};
             nwr["building"="temple"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
@@ -609,6 +610,7 @@
             nwr["amenity"="place_of_worship"]["religion"="shinto"]["name"]${bbox};
             nwr["building"="shrine"]["name"]${bbox};
             nwr["historic"="shrine"]["name"]${bbox};
+            nwr["name"~"神社|神宮|大社|八幡宮|天満宮|稲荷"]${bbox};
           );out center;`;
 
       // 除外したい附属建物・設備のキーワード
@@ -634,12 +636,19 @@
           if (!lat || !lon || !name) return;
           if (excludeWords.test(name)) return;
           if (seenNames.has(name)) return;
-          seenNames.add(name);
 
+          // お寺判定（タグまたは名前）
           const isTemple =
             el.tags?.religion === "buddhist" ||
             el.tags?.building === "temple" ||
-            el.tags?.historic === "temple";
+            el.tags?.historic === "temple" ||
+            /寺$|院$|堂$|観音/.test(name);
+
+          // 「寺も含める」がオフのときは、お寺を除外
+          if (!includeTemple && isTemple) return;
+
+          seenNames.add(name);
+
           const icon = L.divIcon({
             className: "",
             html: `<div class="custom-pin ${isTemple ? "pin-osm-temple" : "pin-osm"}" style="width:28px;height:28px;">${isTemple ? "卍" : "⛩️"}</div>`,
