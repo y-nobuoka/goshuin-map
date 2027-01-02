@@ -23,7 +23,7 @@
       font-family: 'Noto Serif JP', serif;
     }
     #map {
-      height: calc(100dvh - 120px);
+      height: 100%;
       width: 100%;
       z-index: 1;
     }
@@ -87,27 +87,49 @@
   <!-- コンテンツエリア -->
   <main class="flex-1 relative overflow-hidden">
     <!-- マップ画面 -->
-    <div id="view-map" class="w-full h-full relative">
-      <div id="map"></div>
-      <!-- 右上フローティングコントロール：周辺検索＋寺も含める -->
-      <div class="absolute top-3 right-3 z-[400] flex flex-col items-end gap-1.5">
-        <button id="btn-search-nearby" class="bg-white/95 backdrop-blur text-[#92400e] border border-[#f59e0b] shadow-md px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
-          <span id="btn-search-icon">⛩️</span>
-          <span id="btn-search-label">周辺の神社を探す</span>
-        </button>
-        <label class="bg-white/95 backdrop-blur border border-[#d6d3d1] shadow-sm px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-bold text-[#44403c] cursor-pointer active:scale-95 transition">
-          <input id="chk-include-temple" type="checkbox" class="w-3.5 h-3.5 accent-[#6b21a8] rounded" />
-          <span>卍 寺も含める</span>
-        </label>
+    <div id="view-map" class="w-full h-full flex flex-col relative">
+      <!-- タイトル下の白い検索バー -->
+      <div class="bg-white border-b border-[#e5dfd5] px-3 py-2 shrink-0 relative z-[450] shadow-sm">
+        <div class="flex items-center bg-[#f7f5f0] border border-[#d6d3d1] rounded-full px-3.5 py-1.5 focus-within:ring-2 focus-within:ring-[#b91c1c] focus-within:bg-white transition">
+          <input id="place-search-input" type="text" placeholder="地名・施設・神社・寺を検索..." class="flex-1 min-w-0 text-sm bg-transparent focus:outline-none text-[#2c2825] placeholder-[#78716c]" />
+          <button id="btn-place-clear" type="button" class="p-1 text-[#78716c] hover:text-[#2c2825] hidden" title="クリア">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-place-search" type="button" class="ml-1 p-1.5 bg-[#2c2825] text-white rounded-full hover:bg-[#44403c] active:scale-95 transition flex items-center justify-center" title="検索">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <!-- 検索候補リスト -->
+        <div id="place-search-results" class="absolute left-3 right-3 top-full mt-1.5 bg-white border border-[#d6d3d1] rounded-2xl shadow-xl overflow-hidden hidden max-h-56 overflow-y-auto divide-y divide-[#e5dfd5]"></div>
       </div>
-      <!-- 右下フローティングボタン：新規登録 -->
-      <button id="btn-add-fab" class="absolute bottom-5 right-4 z-[400] w-14 h-14 bg-[#b91c1c] text-white rounded-full shadow-lg flex items-center justify-center active:scale-90 transition">
-        <i data-lucide="plus" class="w-7 h-7"></i>
-      </button>
-      <!-- 左下フローティング：現在地 -->
-      <button id="btn-locate" class="absolute bottom-5 left-4 z-[400] w-11 h-11 bg-white text-[#2c2825] border border-[#d6d3d1] rounded-full shadow-md flex items-center justify-center active:scale-90 transition">
-        <i data-lucide="crosshair" class="w-5 h-5"></i>
-      </button>
+
+      <!-- 地図本体 -->
+      <div class="flex-1 relative overflow-hidden">
+        <div id="map"></div>
+        <!-- 右上フローティングコントロール：周辺検索＋寺も含める -->
+        <div class="absolute top-3 right-3 z-[400] flex flex-col items-end gap-1.5">
+          <button id="btn-search-nearby" class="bg-white/95 backdrop-blur text-[#92400e] border border-[#f59e0b] shadow-md px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
+            <span id="btn-search-icon">⛩️</span>
+            <span id="btn-search-label">周辺の神社を探す</span>
+          </button>
+          <label class="bg-white/95 backdrop-blur border border-[#d6d3d1] shadow-sm px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-bold text-[#44403c] cursor-pointer active:scale-95 transition">
+            <input id="chk-include-temple" type="checkbox" class="w-3.5 h-3.5 accent-[#6b21a8] rounded" />
+            <span>卍 寺も含める</span>
+          </label>
+        </div>
+        <!-- 右下フローティングボタン：新規登録 -->
+        <button id="btn-add-fab" class="absolute bottom-9 right-4 z-[400] w-14 h-14 bg-[#b91c1c] text-white rounded-full shadow-lg flex items-center justify-center active:scale-90 transition">
+          <i data-lucide="plus" class="w-7 h-7"></i>
+        </button>
+        <!-- 地図一番右下のクレジット表記 -->
+        <div class="absolute bottom-2 right-2 z-[400] bg-white/85 backdrop-blur-sm border border-[#e5dfd5] text-[#57534e] text-[10px] font-medium px-2 py-0.5 rounded-full shadow-sm pointer-events-none">
+          Produced by N.Solutions
+        </div>
+        <!-- 左下フローティング：現在地 -->
+        <button id="btn-locate" class="absolute bottom-5 left-4 z-[400] w-11 h-11 bg-white text-[#2c2825] border border-[#d6d3d1] rounded-full shadow-md flex items-center justify-center active:scale-90 transition">
+          <i data-lucide="crosshair" class="w-5 h-5"></i>
+        </button>
+      </div>
     </div>
 
     <!-- 一覧画面 -->
@@ -256,7 +278,7 @@
   </div>
 
   <!-- トースト通知 -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[800] bg-[#2c2825]/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none whitespace-nowrap"></div>
+  <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-[800] bg-[#2c2825]/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none whitespace-nowrap"></div>
 
   <!-- Firebase SDK & アプリ本体 -->
   <script type="module">
@@ -301,6 +323,7 @@
     let map = null;
     let markerLayer = null;
     let osmLayer = null;
+    let jumpMarker = null;
     let selectedLatLng = { lat: 34.3963, lng: 132.4596 }; // 広島市中心部デフォルト
     let currentGoshuinData = "";
     let currentShrineData = "";
@@ -334,20 +357,97 @@
     // マップ初期化
     function initMap() {
       if (map) return;
-      map = L.map("map", { zoomControl: false }).setView([selectedLatLng.lat, selectedLatLng.lng], 12);
+      map = L.map("map", { zoomControl: false, attributionControl: false }).setView([selectedLatLng.lat, selectedLatLng.lng], 12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
         maxZoom: 19
       }).addTo(map);
+      L.control.attribution({ position: "bottomleft", prefix: false })
+        .addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a>')
+        .addTo(map);
       markerLayer = L.layerGroup().addTo(map);
       osmLayer = L.layerGroup().addTo(map);
 
-      // 地図の空き場所をタップで新規登録フォームへ
+      // 地図の空き場所をタップで新規登録フォームへ（検索候補も閉じる）
       map.on("click", (e) => {
+        document.getElementById("place-search-results").classList.add("hidden");
         closeDetailSheet();
         openForm({ lat: e.latlng.lat, lng: e.latlng.lng });
       });
     }
+
+    // 地名・施設・神社・寺検索（Nominatim API）
+    const placeSearchInput = document.getElementById("place-search-input");
+    const placeSearchResults = document.getElementById("place-search-results");
+    const btnPlaceClear = document.getElementById("btn-place-clear");
+
+    async function searchPlace() {
+      const q = placeSearchInput.value.trim();
+      if (!q || !map) return;
+      placeSearchResults.innerHTML = `<div class="p-3 text-xs text-[#78716c] text-center">検索中...</div>`;
+      placeSearchResults.classList.remove("hidden");
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&accept-language=ja&limit=6&countrycodes=jp`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data || data.length === 0) {
+          placeSearchResults.innerHTML = `<div class="p-3 text-xs text-[#78716c] text-center">見つかりませんでした</div>`;
+          return;
+        }
+
+        placeSearchResults.innerHTML = data.map((item) => {
+          const shortName = item.name || item.display_name.split(",")[0];
+          return `
+            <button type="button" class="w-full text-left px-4 py-2.5 text-xs hover:bg-[#f7f5f0] active:bg-[#e5dfd5] transition" data-lat="${item.lat}" data-lon="${item.lon}" data-name="${escapeHtml(shortName)}">
+              <div class="font-bold text-[#2c2825] truncate">${escapeHtml(shortName)}</div>
+              <div class="text-[10px] text-[#78716c] truncate">${escapeHtml(item.display_name)}</div>
+            </button>
+          `;
+        }).join("");
+
+        placeSearchResults.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const lat = parseFloat(btn.dataset.lat);
+            const lon = parseFloat(btn.dataset.lon);
+            const name = btn.dataset.name;
+            map.setView([lat, lon], 15, { animate: true });
+            if (jumpMarker) map.removeLayer(jumpMarker);
+            jumpMarker = L.circleMarker([lat, lon], {
+              radius: 9,
+              color: "#b91c1c",
+              fillColor: "#ef4444",
+              fillOpacity: 0.45,
+              weight: 2.5
+            }).addTo(map).bindPopup(name).openPopup();
+            placeSearchResults.classList.add("hidden");
+            placeSearchInput.blur();
+            showToast(`「${name}」へ移動しました`);
+          });
+        });
+      } catch (err) {
+        placeSearchResults.innerHTML = `<div class="p-3 text-xs text-red-600 text-center">検索に失敗しました</div>`;
+      }
+    }
+
+    document.getElementById("btn-place-search").addEventListener("click", searchPlace);
+    placeSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        searchPlace();
+      }
+    });
+    placeSearchInput.addEventListener("input", () => {
+      const hasVal = placeSearchInput.value.trim().length > 0;
+      btnPlaceClear.classList.toggle("hidden", !hasVal);
+      if (!hasVal) placeSearchResults.classList.add("hidden");
+    });
+    btnPlaceClear.addEventListener("click", () => {
+      placeSearchInput.value = "";
+      btnPlaceClear.classList.add("hidden");
+      placeSearchResults.classList.add("hidden");
+      placeSearchInput.focus();
+    });
 
     // 認証状態の監視
     onAuthStateChanged(auth, (user) => {
@@ -583,7 +683,7 @@
       }
     };
 
-// 周辺の神社・お寺検索（Overpass API：本体を漏れなく表示しつつ附属建物だけ除外）
+    // 周辺の神社・お寺検索（Overpass API：本体を漏れなく表示しつつ附属建物だけ除外）
     document.getElementById("btn-search-nearby").addEventListener("click", async () => {
       if (!map) return;
       const zoom = map.getZoom();
@@ -674,7 +774,7 @@
         btnLabel.textContent = includeTemple ? "周辺の神社・寺を探す" : "周辺の神社を探す";
       }
     });
-    
+
     // 周辺神社・お寺のワンタップ登録ボトムシート
     function showOsmQuickSheet(name, lat, lng, type = "shrine") {
       const sheet = document.getElementById("detail-sheet");
